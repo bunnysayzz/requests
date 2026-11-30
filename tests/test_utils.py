@@ -198,6 +198,32 @@ class TestToKeyValList:
         with pytest.raises(ValueError):
             to_key_val_list("string")
 
+    def test_mapping_proxy_with_getattr_items(self):
+        """A Mapping virtual subclass delegating items() through
+        __getattr__ must be read as items, not iterated as keys."""
+        from collections.abc import Mapping
+
+        @Mapping.register
+        class MappingProxy:
+            def __init__(self, data):
+                self._data = data
+
+            def __getattr__(self, name):
+                return getattr(self._data, name)
+
+            def __iter__(self):
+                return iter(self._data)
+
+            def __getitem__(self, key):
+                return self._data[key]
+
+            def __len__(self):
+                return len(self._data)
+
+        assert to_key_val_list(MappingProxy({"xy": "value"})) == [
+            ("xy", "value")
+        ]
+
 
 class TestUnquoteHeaderValue:
     @pytest.mark.parametrize(
